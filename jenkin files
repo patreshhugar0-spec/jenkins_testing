@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout & Environment') {
+            steps {
+                echo 'Checking workspace and Node.js runtime...'
+                sh 'pwd && ls -la'
+                sh 'node -v && npm -v'
+            }
+        }
+
+        stage('Install & Test') {
+            steps {
+                echo 'Running Node.js test suite...'
+                sh '''
+                    if [ -f package.json ]; then
+                        npm install
+                        npm test
+                    else
+                        node --test
+                    fi
+                '''
+            }
+        }
+
+        stage('Record Result') {
+            steps {
+                sh 'echo "Node.js test run #${BUILD_NUMBER} passed" > test_report.txt'
+                archiveArtifacts artifacts: 'test_report.txt', fingerprint: true
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Node.js pipeline passed.'
+        }
+        failure {
+            echo 'Node.js pipeline failed. Check Console Output for details.'
+        }
+    }
+}
+2. Minimal Sample Files to Commit to the Repo
+If your repository is still empty, add these two files so the node --test stage runs a real passing test right away:
+
+math.js (sample module):
+
+JavaScript
+function add(a, b) {
+  return a + b;
+}
+
+module.exports = { add };
